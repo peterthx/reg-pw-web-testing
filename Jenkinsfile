@@ -20,7 +20,11 @@ pipeline {
 
         stage('Install dependencies') {
             steps {
-                sh 'npm ci'
+                sh '''
+                    export HOME="$WORKSPACE/.home"
+                    mkdir -p "$HOME" "$WORKSPACE/.npm-cache" "$WORKSPACE/test-results"
+                    npm ci --cache "$WORKSPACE/.npm-cache"
+                '''
             }
         }
 
