@@ -1,34 +1,27 @@
 pipeline {
-    agent {
-        docker {
-            // ใช้ tag ที่ตรงกับเวอร์ชัน @playwright/test ใน package.json
-            image 'mcr.microsoft.com/playwright:v1.65.2-noble'
-            args '--ipc=host'
-    }
+    agent any
 
-    options {
-        timestamps()
-        timeout(time: 30, unit: 'MINUTES')
+    environment {
+        CI = 'true'
+        // ใส่ตัวแปรที่เทสต์ต้องใช้ (หรือดึงจาก Jenkins Credentials)
+        // BASE_URL = 'https://...'
     }
 
     stages {
-        stage('Checkout') {
+        stage('Install Dependencies') {
             steps {
-                checkout scm
+                sh 'npm ci'
             }
         }
 
-        stage('Install dependencies') {
+        stage('Install Playwright Browsers') {
             steps {
-                sh '''
-                    export HOME="$WORKSPACE/.home"
-                    mkdir -p "$HOME" "$WORKSPACE/.npm-cache" "$WORKSPACE/test-results"
-                    npm ci --cache "$WORKSPACE/.npm-cache"
-                '''
+                // ติดตั้ง Chromium (ใช้ cache เดิมถ้าเวอร์ชันไม่เปลี่ยน)
+                sh 'npx playwright install chromium'
             }
         }
 
-        stage('Run regression tests') {
+        stage('Run Playwright Tests') {
             steps {
                 sh 'npx playwright test'
             }
@@ -37,11 +30,19 @@ pipeline {
 
     post {
         always {
+            // 1. เก็บผลเทสต์และ Report เข้าระบบ Jenkins ก่อนลบไฟล์ใน workspace
             junit testResults: 'test-results/junit.xml',
                   allowEmptyResults: true
 
             archiveArtifacts artifacts: 'playwright-report/**, test-results/**',
                              allowEmptyArchive: true
+
+            // 2. ล้างไฟล์ temp, report เก่า และ cache หลังรันเสร็จ
+            sh '''
+                rm -rf playwright-report test-results blob-report .npm-cache node_modules
+                rm -rf /tmp/playwright* /tmp/.org.chromium.Chromium.* 2>/dev/null || true
+                npm cache clean --force || true
+            '''
         }
     }
 }
