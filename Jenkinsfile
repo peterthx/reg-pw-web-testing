@@ -2,8 +2,8 @@ pipeline {
     agent {
         docker {
             // ใช้ tag ที่ตรงกับเวอร์ชัน @playwright/test ใน package.json
-            image 'mcr.microsoft.com/playwright:v1.64.1-noble'
-        }
+            image 'mcr.microsoft.com/playwright:v1.65.2-noble'
+            args '--ipc=host'
     }
 
     options {
