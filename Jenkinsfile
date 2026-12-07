@@ -30,7 +30,7 @@ pipeline {
 
         stage('Run regression tests') {
             steps {
-                sh 'npx playwright test --reporter=dot,junit --output=test-results --workers=1'
+                sh 'npx playwright test --headless --reporter=dot,junit=test-results/junit.xml --output=test-results'
             }
         }
     }
