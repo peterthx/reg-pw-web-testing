@@ -30,7 +30,7 @@ pipeline {
 
         stage('Run regression tests') {
             steps {
-                sh 'npm run test'
+                sh 'npx playwright test'
             }
         }
     }
