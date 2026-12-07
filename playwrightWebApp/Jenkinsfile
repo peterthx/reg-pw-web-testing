@@ -1,0 +1,43 @@
+pipeline {
+    agent {
+        docker {
+            // ใช้ tag ที่ตรงกับเวอร์ชัน @playwright/test ใน package.json
+            image 'mcr.microsoft.com/playwright:v1.64.1-noble'
+        }
+    }
+
+    options {
+        timestamps()
+        timeout(time: 30, unit: 'MINUTES')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Install dependencies') {
+            steps {
+                sh 'npm ci'
+            }
+        }
+
+        stage('Run regression tests') {
+            steps {
+                sh 'npx playwright test'
+            }
+        }
+    }
+
+    post {
+        always {
+            junit testResults: 'test-results/junit.xml',
+                  allowEmptyResults: true
+
+            archiveArtifacts artifacts: 'playwright-report/**, test-results/**',
+                             allowEmptyArchive: true
+        }
+    }
+}
