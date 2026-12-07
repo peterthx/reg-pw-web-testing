@@ -1,27 +1,38 @@
 pipeline {
-    agent any
+    agent {
+        docker {
+            image 'mcr.microsoft.com/playwright:v1.65.2-noble'
+            args '--ipc=host'
+        }
+    }
+
+    options {
+        timestamps()
+        timeout(time: 30, unit: 'MINUTES')
+    }
 
     environment {
         CI = 'true'
-        // ใส่ตัวแปรที่เทสต์ต้องใช้ (หรือดึงจาก Jenkins Credentials)
-        BASE_URL = 'https://github.com/peterthx/reg-pw-web-testing.git'
     }
 
     stages {
-        stage('Install Dependencies') {
+        stage('Checkout') {
             steps {
-                sh 'npm ci'
+                checkout scm
             }
         }
 
-        stage('Install Playwright Browsers') {
+        stage('Install dependencies') {
             steps {
-                // ติดตั้ง Chromium (ใช้ cache เดิมถ้าเวอร์ชันไม่เปลี่ยน)
-                sh 'npx playwright install chromium'
+                sh '''
+                    export HOME="$WORKSPACE/.home"
+                    mkdir -p "$HOME" "$WORKSPACE/.npm-cache" "$WORKSPACE/test-results"
+                    npm ci --cache "$WORKSPACE/.npm-cache"
+                '''
             }
         }
 
-        stage('Run Playwright Tests') {
+        stage('Run regression tests') {
             steps {
                 sh 'npx playwright test'
             }
@@ -30,18 +41,16 @@ pipeline {
 
     post {
         always {
-            // 1. เก็บผลเทสต์และ Report เข้าระบบ Jenkins ก่อนลบไฟล์ใน workspace
             junit testResults: 'test-results/junit.xml',
                   allowEmptyResults: true
 
             archiveArtifacts artifacts: 'playwright-report/**, test-results/**',
                              allowEmptyArchive: true
 
-            // 2. ล้างไฟล์ temp, report เก่า และ cache หลังรันเสร็จ
+            // ล้างไฟล์ temp, report, cache และ node_modules ใน workspace หลังรันเสร็จ
             sh '''
-                rm -rf playwright-report test-results blob-report .npm-cache node_modules
+                rm -rf playwright-report test-results blob-report .npm-cache .home node_modules
                 rm -rf /tmp/playwright* /tmp/.org.chromium.Chromium.* 2>/dev/null || true
-                npm cache clean --force || true
             '''
         }
     }
