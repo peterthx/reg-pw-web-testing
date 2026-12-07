@@ -43,7 +43,6 @@ cypress/screenshots/
 .env.production
 !.env.example
 
-
 # OS and editor files
 .DS_Store
 Thumbs.db
