@@ -4,7 +4,7 @@ pipeline {
     environment {
         CI = 'true'
         // ใส่ตัวแปรที่เทสต์ต้องใช้ (หรือดึงจาก Jenkins Credentials)
-        // BASE_URL = 'https://...'
+        BASE_URL = 'https://github.com/peterthx/reg-pw-web-testing.git'
     }
 
     stages {
