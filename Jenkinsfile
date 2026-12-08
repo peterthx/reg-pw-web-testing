@@ -1,5 +1,6 @@
 pipeline {
     agent {
+        // ใช้ tag ที่ตรงกับเวอร์ชัน @playwright/test ใน package.json
         docker {
             image 'mcr.microsoft.com/playwright:v1.65.2-noble'
             args '--ipc=host'
@@ -16,6 +17,7 @@ pipeline {
     }
 
     stages {
+        // ดึง code จาก repo มา
         stage('Checkout') {
             steps {
                 checkout scm
