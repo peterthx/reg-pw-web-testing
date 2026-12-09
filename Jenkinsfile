@@ -12,6 +12,11 @@ pipeline {
         timeout(time: 30, unit: 'MINUTES')
     }
 
+    triggers {
+       // ตั้งเวลาให้รันทุกวัน (เช่น ตี 2 ตามเวลาไทย)
+        cron('TZ=Asia/Bangkok\n0 2 * * *')
+    }
+
     environment {
         CI = 'true'
     }
