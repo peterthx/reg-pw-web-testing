@@ -34,6 +34,10 @@ cypress/screenshots/
 /playwright/.cache/
 /playwright/.auth/
 
+# Allure Report
+allure-results/
+allure-report/
+
 # Environment variables
 .env
 .env.local
@@ -41,7 +45,7 @@ cypress/screenshots/
 .env.development
 .env.test
 .env.production
-!.env.example
+.env.staging
 
 # OS and editor files
 .DS_Store
