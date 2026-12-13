@@ -35,7 +35,7 @@ pipeline {
             agent {
                 docker {
                     // Match this tag to @playwright/test in package-lock.json.
-                    image 'mcr.microsoft.com/playwright:v1.65.2-noble'
+                    image 'mcr.microsoft.com/playwright:v1.66.0-noble'
                     args '--ipc=host'
                     reuseNode true
                 }
