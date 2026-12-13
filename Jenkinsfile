@@ -1,5 +1,5 @@
 pipeline {
-    // Publish Allure on the agent, outside the Playwright test container.
+    // Allure is published on the Jenkins agent, outside the test container.
     agent any
 
     options {
@@ -16,6 +16,7 @@ pipeline {
     environment {
         CI = 'true'
         REPORTS_CLEANED = 'false'
+        PLAYWRIGHT_STARTED = 'false'
     }
 
     stages {
@@ -33,7 +34,7 @@ pipeline {
         stage('Playwright regression') {
             agent {
                 docker {
-                    // Keep this version aligned with @playwright/test in package-lock.json.
+                    // Match this tag to @playwright/test in package-lock.json.
                     image 'mcr.microsoft.com/playwright:v1.65.2-noble'
                     args '--ipc=host'
                     reuseNode true
@@ -47,14 +48,19 @@ pipeline {
                             set -eu
                             export HOME="$WORKSPACE/.home"
                             mkdir -p "$HOME" "$WORKSPACE/.npm-cache" "$WORKSPACE/test-results"
-                            npm ci --cache "$WORKSPACE/.npm-cache"
+                            npm ci --include=dev --cache "$WORKSPACE/.npm-cache"
+                            node -e "console.log('Allure Playwright reporter:', require.resolve('allure-playwright'))"
+                            npx --no-install playwright --version
                         '''
                     }
                 }
 
                 stage('Run regression tests') {
                     steps {
-                        sh 'npx playwright test'
+                        script {
+                            env.PLAYWRIGHT_STARTED = 'true'
+                        }
+                        sh 'npx --no-install playwright test'
                     }
                 }
             }
@@ -76,12 +82,24 @@ pipeline {
                                 returnStatus: true
                             )
                             if (hasAllureResults == 0) {
-                                // The Allure 3 CLI must be available on this agent's PATH.
+                                // Allure 3 must be on this agent's PATH, not only inside Docker.
+                                sh '''#!/bin/sh
+                                    set -eu
+                                    if ! command -v allure >/dev/null 2>&1; then
+                                        echo 'Allure 3 CLI was not found on the Jenkins agent PATH.' >&2
+                                        exit 1
+                                    fi
+                                    echo 'Allure CLI version:'
+                                    allure --version
+                                '''
                                 allure allureVersion: '3',
                                        includeProperties: false,
                                        results: [[path: 'allure-results']]
                             } else {
-                                echo 'No Allure test results were produced.'
+                                echo 'No Allure test results were produced in allure-results.'
+                                if (env.PLAYWRIGHT_STARTED == 'true' && currentBuild.currentResult == 'SUCCESS') {
+                                    error 'Check that playwright.config.ts enables the allure-playwright reporter.'
+                                }
                             }
                         } finally {
                             try {
