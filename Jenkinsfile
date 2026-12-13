@@ -15,13 +15,16 @@ pipeline {
 
     environment {
         CI = 'true'
-        REPORTS_CLEANED = 'false'
-        PLAYWRIGHT_STARTED = 'false'
     }
 
     stages {
         stage('Checkout and prepare') {
             steps {
+                // These flags must be set at runtime, not in the environment directive.
+                script {
+                    env.REPORTS_CLEANED = 'false'
+                    env.PLAYWRIGHT_STARTED = 'false'
+                }
                 checkout scm
                 // Do not publish results left behind by a previous build.
                 sh 'rm -rf -- allure-results allure-report playwright-report test-results blob-report'
