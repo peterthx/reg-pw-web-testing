@@ -9,9 +9,9 @@ pipeline {
         timeout(time: 30, unit: 'MINUTES')
     }
 
-    triggers {
-        cron('TZ=Asia/Bangkok\n0 2 * * *')
-    }
+    // triggers {
+    //     cron('TZ=Asia/Bangkok\n0 2 * * *')
+    // }
 
     environment {
         CI = 'true'
